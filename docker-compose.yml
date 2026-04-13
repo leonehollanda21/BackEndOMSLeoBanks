@@ -1,0 +1,61 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# OMS — Infraestrutura local (docker-compose)
+#
+# Sobe o PostgreSQL do OMS + o app Java (oms-service).
+#
+# RabbitMQ NÃO está aqui — ele é gerenciado pelo BackEndLedgerLeoBanks e já
+# está rodando na porta 5672. O OMS se conecta ao broker compartilhado.
+# Para subir o RabbitMQ: cd ../BackEndLedgerLeoBanks && docker compose up -d
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ─────────────────────────────────────────────
+  # PostgreSQL — banco de dados exclusivo do OMS
+  # Porta 5433 para não conflitar com o Ledger (5432)
+  # ─────────────────────────────────────────────
+  oms-postgres:
+    image: postgres:16-alpine
+    container_name: oms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       oms_db
+      POSTGRES_USER:     leobanks
+      POSTGRES_PASSWORD: leobanks
+    ports:
+      - "5433:5432"
+    volumes:
+      - oms_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leobanks -d oms_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────────────
+  # OMS Service — app Java/Spring Boot
+  # Build local via Dockerfile multi-stage
+  # ─────────────────────────────────────────────
+  oms-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oms-service
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://oms-postgres:5432/oms_db
+      SPRING_DATASOURCE_USERNAME: leobanks
+      SPRING_DATASOURCE_PASSWORD: leobanks
+      SPRING_RABBITMQ_HOST:       host.docker.internal
+      SPRING_RABBITMQ_PORT:       5672
+      SPRING_RABBITMQ_USERNAME:   guest
+      SPRING_RABBITMQ_PASSWORD:   guest
+      SERVER_PORT:                8082
+    depends_on:
+      oms-postgres:
+        condition: service_healthy
+
+volumes:
+  oms_postgres_data:

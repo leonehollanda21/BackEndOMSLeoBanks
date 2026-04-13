@@ -1,0 +1,29 @@
+# Gerado pelo Maven
+target/
+*.class
+
+# Spring Boot — arquivos de log
+*.log
+logs/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+*.env.local
+application-local.yml

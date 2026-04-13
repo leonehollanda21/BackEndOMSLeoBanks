@@ -1,0 +1,83 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: oms-service
+
+  # ─────────────────────────────────────────────
+  # PostgreSQL — JdbcTemplate (sem JPA/Hibernate)
+  # ─────────────────────────────────────────────
+  datasource:
+    url: jdbc:postgresql://localhost:5433/oms_db
+    username: leobanks
+    password: leobanks
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: OmsHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # ─────────────────────────────────────────────
+  # Flyway — Migrations automáticas
+  # ─────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ─────────────────────────────────────────────
+  # RabbitMQ — Mensageria assíncrona
+  # ─────────────────────────────────────────────
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    virtual-host: /
+
+# ─────────────────────────────────────────────
+# Actuator — Health checks e métricas
+# ─────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# ─────────────────────────────────────────────
+# SpringDoc / Swagger UI
+# ─────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+
+# ─────────────────────────────────────────────
+# Configurações do domínio OMS
+# ─────────────────────────────────────────────
+oms:
+  rabbitmq:
+    exchange: oms.exchange
+    queue:
+      order-created: oms.queue.order-created
+      order-processed: oms.queue.order-processed
+    routing-key:
+      order-created: oms.routing.order-created
+
+# ─────────────────────────────────────────────
+# Configurações do domínio Ledger (Consumer)
+# ─────────────────────────────────────────────
+ledger:
+  rabbitmq:
+    exchange: ledger.events.exchange
+    routing-key:
+      order-processed: ledger.order.processed
